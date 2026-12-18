@@ -7,7 +7,7 @@
 You're the wheelman of **Palmaro Coast**. An adaptive dispatcher called **the Fixer** calls you with jobs — hot cargo, nervous VIPs, fragile freight, checkpoint bets — and the hotter the cargo, the louder the sirens. Drive, drift, outrun the cops, upgrade your ride at Ray's Garage and become a **Sunset Legend**.
 
 **▶ Play now (free, in your browser):** **https://sunset-getaway.pages.dev**
-**🎬 Trailer:** https://youtu.be/PLACEHOLDER
+**🎬 Trailer (1:57):** https://youtu.be/J-dPpljrZJw
 **🧪 Unit tests (in-browser):** https://sunset-getaway.pages.dev/tests.html
 **📄 Presentation (PDF):** [`submission/SUNSET_GETAWAY_presentation.pdf`](submission/SUNSET_GETAWAY_presentation.pdf)
 

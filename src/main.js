@@ -539,7 +539,75 @@ function updateParticles(dt) {
 // ---------------------------------------------------------------------------
 // Input
 // ---------------------------------------------------------------------------
+// --- demo autopilot (QA / trailer recording only; enabled through __SG_DEBUG__) ---
+const ap = { on: false, prev: null, target: null, stuck: 0 };
+
+function autopilotLookahead(pts, L) {
+  // pure pursuit along the polyline: project player onto each segment, then walk forward L px
+  let best = { d: Infinity, seg: 0, tx: 0, ty: 0 };
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const ax = pts[k].x, ay = pts[k].y, bx = pts[k + 1].x, by = pts[k + 1].y;
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy || 1;
+    const t = clamp(((player.x - ax) * dx + (player.y - ay) * dy) / len2, 0, 1);
+    const px = ax + dx * t, py = ay + dy * t;
+    const d = Math.hypot(player.x - px, player.y - py);
+    if (d < best.d) best = { d, seg: k, tx: px, ty: py };
+  }
+  let remain = L;
+  let cx = best.tx, cy = best.ty;
+  for (let k = best.seg; k + 1 < pts.length; k++) {
+    const bx = pts[k + 1].x, by = pts[k + 1].y;
+    const segLen = Math.hypot(bx - cx, by - cy);
+    if (segLen >= remain) {
+      const f = remain / (segLen || 1);
+      return { x: cx + (bx - cx) * f, y: cy + (by - cy) * f };
+    }
+    remain -= segLen; cx = bx; cy = by;
+  }
+  return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y };
+}
+
+function autopilotInput() {
+  let pts = (route && route.length > 1 && mission) ? route : null;
+  let aim, bend = 0;
+  if (pts) {
+    aim = autopilotLookahead(pts, 120);
+    const far = autopilotLookahead(pts, 300);
+    const d1 = Math.atan2(aim.y - player.y, aim.x - player.x);
+    const d2 = Math.atan2(far.y - player.y, far.x - player.x);
+    bend = Math.abs(angleDiff(d1, d2));
+  } else {
+    // free cruise: wander the road lattice
+    if (!ap.target || Math.hypot(ap.target.x - player.x, ap.target.y - player.y) < 110) {
+      const cur = nearestNode(player.x, player.y);
+      const opts = neighborsOf(cur).filter((n) => !(ap.prev && n.i === ap.prev.i && n.j === ap.prev.j));
+      const nx = opts.length ? opts[Math.floor(Math.random() * opts.length)] : cur;
+      ap.prev = cur; ap.target = nodePos(nx.i, nx.j);
+    }
+    aim = ap.target;
+  }
+  const desired = Math.atan2(aim.y - player.y, aim.x - player.x);
+  const delta = angleDiff(player.angle, desired);
+  const sp = Math.hypot(player.vx, player.vy);
+  let steer = clamp(delta * 3.0, -1, 1);
+  let throttle = 1;
+  let handbrake = false;
+  if (bend > 0.45) throttle = sp > 230 ? 0 : 0.5;
+  if (bend > 0.95) { throttle = sp > 70 ? -0.3 : 0.4; }
+  if (Math.abs(delta) > 0.45 && sp > 220) handbrake = true;
+  // unstick
+  if (sp < 14) ap.stuck += 1 / 60; else ap.stuck = 0;
+  if (ap.stuck > 1.4) {
+    ap.stuck = 0;
+    const n = nearestNode(player.x, player.y); const p = nodePos(n.i, n.j);
+    player.x = p.x; player.y = p.y; player.vx = 0; player.vy = 0;
+    player.angle = Math.atan2(aim.y - p.y, aim.x - p.x);
+  }
+  return { throttle, steer, handbrake, boost: false };
+}
+
 function readInput() {
+  if (ap.on && gw.state === 'playing') return autopilotInput();
   let throttle = 0, steer = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp') || touchInput.gas) throttle += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown') || touchInput.brake) throttle -= 1;
@@ -984,6 +1052,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     spawnCop, respawnAfterIncident,
     setTime(t) { gw.time = t; },
     director, city,
+    autopilot(on) { ap.on = !!on; if (ap.grid !== undefined) ap.grid = undefined; ap.prev = null; ap.target = null; ap.stuck = 0; },
     get mission() { return mission; },
     get offer() { return offer; },
     get heat() { return heat; },

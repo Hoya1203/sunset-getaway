@@ -1,3 +1,7 @@
 .DS_Store
 __pycache__/
 *.pyc
+submission/clips/
+submission/video_build/
+submission/deck/
+submission/music_bed.mp3
