@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SUNSET GETAWAY — Palmaro Coast</title>
+<meta name="description" content="SUNSET GETAWAY — a golden-hour coastal crime-driver sandbox built with AI. Take contracts from the Fixer, dodge the cops, upgrade your ride.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ===================== IN-GAME HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left panel">
+        <div class="cash-row">
+          <span id="cash" class="cash">$0</span>
+          <span id="rankName" class="rank">Rookie Wheelman</span>
+        </div>
+        <div class="rep-bar"><div id="repFill" class="rep-fill"></div></div>
+        <div id="stars" class="stars" aria-label="Wanted level"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="radioTicker" class="radio-ticker">
+          <span class="radio-station">NEON FM 88.8</span>
+          <span id="radioLine" class="radio-line">Good evening, Palmaro.</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="muteBtn" class="icon-btn" title="Mute (M)">🔊</button>
+        <button id="pauseBtn" class="icon-btn" title="Pause (P)">⏸</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="missionCard" class="mission-card panel"></div>
+
+      <div class="speed-cluster">
+        <div class="speedo-wrap">
+          <canvas id="speedo" width="180" height="180"></canvas>
+          <div class="speed-read"><span id="speedNum">0</span><small>km/h</small></div>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><span class="bar-label">NITRO</span><div class="bar"><div id="nitroFill" class="bar-fill nitro"></div></div></div>
+          <div class="bar-row"><span class="bar-label">CHASSIS</span><div class="bar"><div id="hpFill" class="bar-fill hp"></div></div></div>
+        </div>
+      </div>
+
+      <div class="minimap-wrap panel">
+        <canvas id="minimap" width="344" height="344"></canvas>
+      </div>
+    </div>
+
+    <div id="prompt" class="prompt hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- touch controls (visible on coarse pointers) -->
+    <div id="touch" class="touch hidden">
+      <div class="touch-left">
+        <button id="tLeft" class="tbtn tsteer">◀</button>
+        <button id="tRight" class="tbtn tsteer">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="tDrift" class="tbtn tsmall">DRIFT</button>
+        <button id="tNitro" class="tbtn tsmall nitro">NOS</button>
+        <button id="touchE" class="tbtn tsmall ebtn">E</button>
+        <button id="tBrake" class="tbtn">▼</button>
+        <button id="tGas" class="tbtn gas">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TITLE ===================== -->
+  <div id="titleScreen" class="overlay title-screen">
+    <div class="title-bg"></div>
+    <div class="title-shade"></div>
+    <div class="title-content">
+      <div class="title-kicker">ULTIMATE AI GAME HACKATHON · ENTRY</div>
+      <h1 class="logo">SUNSET<span>GETAWAY</span></h1>
+      <p class="tagline">Golden hour. Empty tank. One last job.</p>
+      <p class="title-desc">A neon-coast driving sandbox. The Fixer calls, you drive, the cops chase. Earn, upgrade, become a Sunset Legend.</p>
+      <div class="title-actions">
+        <button id="startBtn" class="btn primary">START SHIFT <kbd>Enter</kbd></button>
+        <button id="howBtn" class="btn ghost">HOW TO PLAY</button>
+        <button id="titleSound" class="btn ghost small">Sound: On</button>
+      </div>
+      <div class="title-keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span>
+        <span><kbd>Space</kbd> drift</span>
+        <span><kbd>Shift</kbd> nitro</span>
+        <span><kbd>E</kbd> interact</span>
+        <span><kbd>P</kbd> pause</span>
+      </div>
+      <div class="title-credit">Palmaro Coast, 2026 · Built with AI by Juho Lee · No GTA assets — 100% original world, code &amp; sound</div>
+    </div>
+  </div>
+
+  <!-- ===================== HELP ===================== -->
+  <div id="helpModal" class="overlay modal hidden">
+    <div class="modal-card wide panel">
+      <div class="modal-head"><h2>HOW TO PLAY</h2><button id="closeHelp" class="x-btn">✕</button></div>
+      <div class="help-grid">
+        <div>
+          <h3>The job</h3>
+          <ul>
+            <li><b>Drive</b> with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys.</li>
+            <li><b>Drift</b> with <kbd>Space</kbd> (handbrake), <b>nitro</b> with <kbd>Shift</kbd>.</li>
+            <li>When idle, press <kbd>E</kbd> to <b>accept the Fixer's job</b> (it re-rolls after every job).</li>
+            <li>Follow the <span class="c-cyan">cyan GPS line</span>: pick up, then deliver before the clock runs out.</li>
+            <li>Fragile cargo and VIPs pay less if you crash — drive clean for the full payout + time tip.</li>
+            <li>Hot cargo turns the police on you instantly. Lose them (break line of sight for a few seconds) or <b>respray</b> at the garage.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>On the coast</h3>
+          <ul>
+            <li><b>Ray's Garage</b> (gold dot on the map): press <kbd>E</kbd> to buy Engine / Tires / Nitro / Body Kit upgrades and respray away the heat.</li>
+            <li><b>Wanted stars</b> rise when you wreck traffic or ram cruisers. Get boxed in while stopped next to a cop and you're <b>busted</b>.</li>
+            <li>Smashing into buildings at speed damages your chassis. At zero you're <b>wrecked</b> and pay for a tow.</li>
+            <li>Stuck? <kbd>R</kbd> resets you to the nearest intersection.</li>
+            <li>Pause with <kbd>P</kbd> / <kbd>Esc</kbd>, mute with <kbd>M</kbd>. Touch controls appear on phones.</li>
+            <li>Progress (cash, rep, upgrades) saves in your browser automatically.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot"><button id="closeHelp2" class="btn primary">GOT IT</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <div id="pauseModal" class="overlay modal hidden">
+    <div class="modal-card panel">
+      <div class="modal-head"><h2>PAUSED</h2></div>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="btn primary">RESUME <kbd>P</kbd></button>
+        <button id="helpBtn" class="btn ghost">HOW TO PLAY</button>
+        <button id="pauseMute" class="btn ghost">Sound: On</button>
+        <button id="pauseRadio" class="btn ghost">Radio: On</button>
+        <button id="resetBtn" class="btn danger">RESET SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== GARAGE ===================== -->
+  <div id="garageModal" class="overlay modal hidden">
+    <div class="modal-card wide panel garage">
+      <div class="modal-head">
+        <h2>RAY'S GARAGE <span class="garage-cash">Cash: <b id="garageCash">$0</b></span></h2>
+        <button id="garageClose" class="x-btn">✕</button>
+      </div>
+      <div id="garageStats" class="garage-stats"></div>
+      <div id="garageUpgrades" class="upg-list"></div>
+      <button id="resprayBtn" class="btn respray hidden">Respray — clear heat</button>
+      <div class="modal-foot"><button id="garageClose2" class="btn ghost" onclick="document.getElementById('garageClose').click()">CLOSE <kbd>E</kbd></button></div>
+    </div>
+  </div>
+
+  <!-- ===================== WRECKED / BUSTED ===================== -->
+  <div id="endModal" class="overlay modal hidden">
+    <div class="modal-card panel end-card">
+      <h2 id="endTitle">BUSTED</h2>
+      <p id="endMsg"></p>
+      <button id="endBtn" class="btn primary">Continue</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
